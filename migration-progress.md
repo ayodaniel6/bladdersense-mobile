@@ -23,7 +23,7 @@
 | # | Web page | Native route | Notes |
 |---|---|---|---|
 | [x] 1 | `SignIn.jsx` | `src/app/signin.tsx` | Done 2026-12-18. Both steps, every error branch, resend verification. Shared foundation built: `lib/api.ts`, `lib/session.ts`, `lib/auth.tsx`, `lib/storage.ts`, `theme/*`, `components/ui.tsx`, `components/app-header.tsx`. |
-| [ ] 2 | `Register.jsx` | `src/app/register.tsx` | 4 fields, then a "Check Your Email" state that links to verify. |
+| [x] 2 | `Register.jsx` | `src/app/register.tsx` | Done 2026-12-18. Same 4 fields, copy and validation. The keyboard "Next" key moves between fields. The "Check Your Email" state changes the header title as on the web. "Sign In" goes back to the existing Sign In screen (`dismissTo`) instead of stacking a copy. |
 | [ ] 3 | `VerifyRegistration.jsx` | `src/app/verify-registration.tsx` | Takes `email` and `token` from query params (the email link). Manual code entry and resend. In the app the params arrive through expo-router search params. Making email links open the app is a later step (see below). |
 | [ ] 4 | `Landing.jsx` | `src/app/index.tsx` | Entry screen. Sends a signed-in user to the dashboard. Keeps the marketing sections ("You Are Not Alone", "Four Areas…", "How it works", "Who is it for", "Why use it") but makes them shorter for a phone. |
 | [ ] 5 | `Dashboard.jsx` | `src/app/(app)/dashboard.tsx` | Home hub with "Continue My Guide" and guide part list with read ticks (from `guideProgress.js`), plus Daily Tracking, Progress and Profile cards. Shows the Admin link only when `user.isAdmin`. Redirects to sign-in on 401. |
@@ -74,9 +74,10 @@ That means the app cannot store the session in `expo-secure-store` as things sta
 - **Session:** the token is kept in `expo-secure-store`, sent as `Authorization: Bearer`, and also `credentials: 'include'`, so the app keeps working against the current cookie-only backend until the change below is deployed. The backend change is in `docs/backend-bearer-session.patch`, for the `ayodaniel6/BladderSense` repo. It has not been pushed or deployed yet.
 - **@expo/ui vs RN core:** `@expo/ui`'s universal `Button` and `TextInput` use native SwiftUI/Compose styling, which can't guarantee the 23px bold button labels, 54px height, brand colours and text-size scaling. They also can't do the live code filter. Buttons and inputs therefore use RN core (`Pressable`, `TextInput`). `@expo/ui` is reserved for pickers, switches, checkboxes and bottom sheets (text-size picker, tracking choices, delete confirmation).
 - **Navigation:** a single expo-router Stack with no tabs (the web has none). Signed-in screens live in `src/app/(app)/` behind `Stack.Protected`. The custom `AppHeader` copies the web header, with all tap targets at least 54px.
-- **Temporary placeholders:** `index.tsx` (redirect), `register.tsx`, `verify-registration.tsx`, `(app)/dashboard.tsx`, `(app)/profile.tsx`. Each is replaced by its worklist item.
+- **Temporary placeholders:** `index.tsx` (redirect), `verify-registration.tsx`, `(app)/dashboard.tsx`, `(app)/profile.tsx`. Each is replaced by its worklist item.
 
 ## Log
 
 - 2026-12-18: Inventory created. No screens migrated yet.
 - 2026-12-18: **Item 1, SignIn.** Checks: tsc ✔, expo lint ✔, `expo export` for Android and iOS ✔. Headless web e2e with a mocked API: 27/27 checks pass (validation, no-account, unverified and resend, wrong code, Try again, sign in, still signed in after reopening, Bearer sent on logout, signed-out guard, no runtime errors, button 54px, input 56px, body 21px). Not yet run on a physical device or simulator.
+- 2026-12-18: **Item 2, Register.** Checks: tsc ✔, lint ✔, `expo export` for Android and iOS ✔. Register e2e 25/25 (copy, validation, server error, payload trimmed and lower-cased, success state, links to Verify and Sign In, no duplicate history, no runtime errors, inputs 56px, button 54px). Sign In e2e re-run 27/27.
