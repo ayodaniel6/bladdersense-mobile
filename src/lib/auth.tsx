@@ -17,7 +17,9 @@ type AuthContextValue = {
   ready: boolean;
   user: User | null;
   signIn: (email: string, code: string) => Promise<void>;
-  signOut: () => Promise<void>;
+  // serverEnded: the session is already gone on the server (e.g. the
+  // account was just deleted), so only this device is cleared.
+  signOut: (options?: { serverEnded?: boolean }) => Promise<void>;
   updateUser: (updated: Partial<User>) => Promise<void>;
 };
 
@@ -59,11 +61,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setUser(data.user);
   }, []);
 
-  const signOut = useCallback(async () => {
-    try {
-      await api.logout();
-    } catch {
-      // Signed out on this device regardless.
+  const signOut = useCallback(async ({ serverEnded = false }: { serverEnded?: boolean } = {}) => {
+    if (!serverEnded) {
+      try {
+        await api.logout();
+      } catch {
+        // Signed out on this device regardless.
+      }
     }
     await Promise.all([clearSession(), clearLocalGuideProgress()]);
     // Leave the signed-in area first (to Landing, as the web does), then

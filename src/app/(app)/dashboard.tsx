@@ -5,7 +5,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 
 import { HeaderHomeButton } from '@/components/app-header';
 import { NavCard, StatusPill } from '@/components/nav-card';
-import { WEBSITE } from '@/components/not-migrated';
+import { WEBSITE } from '@/lib/website';
 import { AppText, Body, Button, Gap, Screen } from '@/components/ui';
 import { guideSections } from '@/content/guide';
 import { api } from '@/lib/api';

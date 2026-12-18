@@ -30,7 +30,7 @@
 | [x] 6 | `GuideSection.jsx` | `src/app/(app)/guide/[sectionId].tsx` | Done 2026-12-18. Renders every block type in `guide.js` (paragraph with bold, heading, list, checklist, timeline, tip with link, warning, resource), plus "Part n of 13", the full title and the key message. Next and Previous name their destination. A part is marked read when it opens. Next and Previous replace the current part, so header Back always returns to the Dashboard, including when a part is opened directly. A tip containing a link is tappable as a whole box, and the resource link is a 54px row; both open in the in-app browser. |
 | [x] 7 | `DailyTracking.jsx` | `src/app/(app)/daily-tracking.tsx` | Daily form with choice questions and a notes textarea. Shows today's entry if one exists. Uses `CategoryKey` and `localDateString`; its question list is defined in the page itself. |
 | [x] 8 | `Progress.jsx` | `src/app/(app)/progress.tsx` | 7- and 30-day views, `PeriodSummary`, and `ProgressChart`. The chart is SVG on the web and moves to `react-native-svg`. The PDF report moves from jsPDF + browser download to `expo-print` + `expo-sharing`, built from HTML. |
-| [ ] 9 | `Profile.jsx` | `src/app/(app)/profile.tsx` | Edit name and preferred name, text-size picker, sign out, and delete account with a confirmation step. |
+| [x] 9 | `Profile.jsx` | `src/app/(app)/profile.tsx` | Account details (read-only, as on the web), preferred name, text-size picker, sign out, and delete account with a confirmation step. |
 
 ### port-as-is (shared non-screen modules: copied over, web-only APIs swapped)
 
@@ -43,7 +43,8 @@ No *screen* qualifies. Each web page uses DOM, CSS or `window` APIs that have no
 - `content/categoryKey.jsx`: ✔ `src/content/category-key.tsx`. The data is identical (checked by script); the JSX is rewritten from HTML tags to `View`/`Text`.
 - `utils/date.js`: ✔ `src/lib/date.ts`, plus the web's en-GB date formats built by hand, so they don't depend on the phone's date support. Checked against the browser's own output for every day of 2025–2027. The formatters in `utils/admin.js`: verbatim, when needed
 - `utils/guideProgress.js`: ✔ ported to `src/lib/guide-progress.ts`, with the same keys and sync logic. Native addition: this phone's copy is cleared on sign-out.
-- `utils/textSize.js`: `localStorage` becomes AsyncStorage. `document.dataset` becomes a theme context.
+- `utils/textSize.js`: ✔ `src/theme/text-size.tsx`. `localStorage` becomes AsyncStorage (same key, `bs_text_size`); `document.dataset` becomes a theme context, so a new choice resizes every screen at once.
+- `components/Email.jsx`: ✔ inlined in `profile.tsx` as `breakableEmail()`. Invisible break points let a long address wrap before a "." or after the "@".
 - `utils/api.js`: same endpoints. The base URL becomes absolute and the session is sent as described below.
 
 ### nativize-later
@@ -74,15 +75,19 @@ That means the app cannot store the session in `expo-secure-store` as things sta
 ## Decisions
 
 - **Session:** the token is kept in `expo-secure-store`, sent as `Authorization: Bearer`, and also `credentials: 'include'`, so the app keeps working against the current cookie-only backend until the change below is deployed. The backend change is in `docs/backend-bearer-session.patch`, for the `ayodaniel6/BladderSense` repo. It was merged as ayodaniel6/BladderSense PR #4.
-- **@expo/ui vs RN core:** `@expo/ui`'s universal `Button` and `TextInput` use native SwiftUI/Compose styling, which can't guarantee the 23px bold button labels, 54px height, brand colours and text-size scaling. They also can't do the live code filter. Buttons and inputs therefore use RN core (`Pressable`, `TextInput`). `@expo/ui` was kept for pickers, switches and bottom sheets. For the tracking choices, its `Picker` offers only `wheel` and `menu` styles, which hide the answers behind a tap. The web shows every answer as a large button, so the choices are RN core `Pressable` chips with radio semantics instead.
+- **@expo/ui vs RN core:** `@expo/ui`'s universal `Button` and `TextInput` use native SwiftUI/Compose styling, which can't guarantee the 23px bold button labels, 54px height, brand colours and text-size scaling. They also can't do the live code filter. Buttons and inputs therefore use RN core (`Pressable`, `TextInput`). `@expo/ui` was considered for pickers, switches and bottom sheets, but no screen ended up needing it. For the tracking choices, its `Picker` offers only `wheel` and `menu` styles, which hide the answers behind a tap. The web shows every answer as a large button, so the choices are RN core `Pressable` chips with radio semantics instead.
 - **Navigation:** a single expo-router Stack with no tabs (the web has none). Signed-in screens live in `src/app/(app)/` behind `Stack.Protected`. The custom `AppHeader` copies the web header, with all tap targets at least 54px.
-- **Temporary placeholders:** `(app)/profile.tsx`. Each is replaced by its worklist item.
+- **Temporary placeholders:** none left. The `NotMigrated` placeholder component was removed; the website address the Admin link uses moved to `src/lib/website.ts`.
 - **Sign-out:** goes to Landing first, then locks the signed-in area. This fixed a brief `/profile` detour. Landing redirects a signed-in user to the dashboard unless it was opened on purpose, via `?from=dashboard` (Home button) or `?from=signout`. A launch-time flag was tried first and failed, because the navigator draws its first screen after the root layout's startup step.
 - **Font sizes:** system fonts (San Francisco / Roboto). Body text is 21pt, which equals iOS body text at the "extra-extra-large" accessibility setting. The phone's own text enlargement is honoured but capped at 1.5× (`MAX_FONT_SCALE`, applied by `AppText` and `TextField`), so 21pt can grow to about 32pt without breaking layouts.
 
 - **PDF report:** the web draws the PDF with jsPDF and downloads it. The app writes the report as HTML, `expo-print` turns it into an A4 PDF, and the share sheet opens, from which the user can save it to Files, print it, or email it to their doctor. The file keeps the web's name (`bladdersense-7-day-progress-<from>-to-<to>.pdf`). Same sections, wording and colours. One difference: the disclaimer appears once at the end rather than in a footer on every page, and there are no "Page X of Y" numbers, because HTML-to-PDF on phones can't number pages. The button keeps the web's label, "📄 Download PDF Report".
 - **Progress load errors:** the web offers "Sign In Again" for any load error. In the app an expired session (401) already signs the user out, so other errors (e.g. no signal) offer "Try Again" instead, and the screen supports pull-to-refresh.
 - **Chart taps:** as on the web, tapping a day shows its answer under the chart, and screen readers hear the whole period as one description. With 30 days each day's tap area is narrow on a phone (same as the web); the period summary above the chart carries the same information in large text.
+
+- **Text size and delete confirmation:** the text-size picker is three large radio buttons, each with an "A" sample at its size, as on the web; a native wheel or menu would hide the choices. Delete account keeps the web's in-page confirmation (red box, "Yes, permanently delete everything" / "Cancel"), not a system alert. Its full sentences and large buttons are easier to read than a small dialog.
+- **Profile offline:** the web returns to the home page if the profile can't be loaded. The app opens Profile straight away with the details saved on the phone and refreshes them from the server. With no signal the saved details stay on screen; an expired session (401) still signs out.
+- **Delete account sign-out:** after the account is deleted, the app clears this phone and goes to Landing without calling the logout endpoint. The session no longer exists, and calling it would trigger the 401 handler mid-navigation. (`signOut({ serverEnded: true })`.)
 
 ## Log
 
@@ -105,3 +110,13 @@ That means the app cannot store the session in `expo-secure-store` as things sta
   - the report: name, period, count, sections, rows and charts, notes escaped, disclaimer; 30-day summary and percentage
 
   Reports rendered to A4 and checked: the week fits on one page; 30 days takes two pages, as on the web. The largest text size at 360px has no overflow. Header fix: "← Back" no longer wraps when the title is long; the title wraps instead. Re-runs: Tracking 33/33, Guide 31/31, Dashboard 35/35, Landing 17/17, Sign In 28/28, Register 25/25, Verify 24/24. The share sheet itself needs a phone to test.
+- 2026-12-18: **Item 9, Profile.** Checks: tsc ✔, lint ✔, `expo export` for Android and iOS ✔. Profile e2e 49/49. Covered:
+  - opening from the header avatar; no avatar on its own page; initials, "Welcome back" and name
+  - details and all page copy; a long email wraps with no overflow
+  - preferred name: trimmed save, success message, error message; clearing it falls back to the first name; the Dashboard greeting updates
+  - text size: changes the text at once, is saved on the phone and kept after reopening, with no overflow at Largest
+  - the Dashboard's "Make it bigger" link lands on Text size
+  - delete: confirm, Cancel, error; a successful delete sends DELETE only (no logout call), clears the session, goes to Landing and locks the signed-in screens
+  - Sign Out; offline shows the saved details; fresher server details replace them; a 401 signs out; no runtime errors
+
+  Header fix: titles stay centred now that the sides size to their content (checked on 5 screens). Re-runs: Progress 79/79, Tracking 33/33, Guide 31/31, Dashboard 35/35, Landing 17/17, Sign In 28/28, Register 25/25, Verify 24/24. **All nativize-now items are done.** Next: device testing (EAS preview build), then the nativize-later items if wanted.
