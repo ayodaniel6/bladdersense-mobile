@@ -1,0 +1,82 @@
+# BladderSense → Expo native migration
+
+**Web source:** `EmmanuelAdemuwagun/BladderSense_Web_Application` @ `origin/main` (`b0d5e1f`), read from a read-only export. The local clone is 59 commits behind and was not changed.
+**Native target:** this project (`bladdersense-mobile`, Expo SDK 58, expo-router, routes in `src/app/`).
+**API:** `https://bladdersense-582048c5cf7e.herokuapp.com/api`. The web app calls it through the Netlify `/api` proxy. The native app calls it directly.
+
+## Design rules for every screen
+
+- Body text 20px or larger. Headings scale from that.
+- High contrast. Primary colour is navy `#1F4E79` on white. Text is `#1a1a1a`.
+- Every tap target is at least 52px tall.
+- One column, scrollable, with no side-by-side layouts.
+- Respect the text-size setting (Standard / Large / Largest from Profile). Text scales from one theme token, as `data-text-size` does on the web.
+
+## Buckets
+
+- **nativize-now:** rebuild with native components (@expo/ui → expo-router → RN core) now.
+- **port-as-is:** keep the logic 1:1 and only swap web-only APIs. Nothing is redesigned.
+- **nativize-later:** not needed for the patient launch. It gets a stop-gap until it is rebuilt.
+
+### nativize-now (in migration order)
+
+| # | Web page | Native route | Notes |
+|---|---|---|---|
+| [x] 1 | `SignIn.jsx` | `src/app/signin.tsx` | Done 2026-12-18. Both steps, every error branch, resend verification. Shared foundation built: `lib/api.ts`, `lib/session.ts`, `lib/auth.tsx`, `lib/storage.ts`, `theme/*`, `components/ui.tsx`, `components/app-header.tsx`. |
+| [ ] 2 | `Register.jsx` | `src/app/register.tsx` | 4 fields, then a "Check Your Email" state that links to verify. |
+| [ ] 3 | `VerifyRegistration.jsx` | `src/app/verify-registration.tsx` | Takes `email` and `token` from query params (the email link). Manual code entry and resend. In the app the params arrive through expo-router search params. Making email links open the app is a later step (see below). |
+| [ ] 4 | `Landing.jsx` | `src/app/index.tsx` | Entry screen. Sends a signed-in user to the dashboard. Keeps the marketing sections ("You Are Not Alone", "Four Areas…", "How it works", "Who is it for", "Why use it") but makes them shorter for a phone. |
+| [ ] 5 | `Dashboard.jsx` | `src/app/(app)/dashboard.tsx` | Home hub with "Continue My Guide" and guide part list with read ticks (from `guideProgress.js`), plus Daily Tracking, Progress and Profile cards. Shows the Admin link only when `user.isAdmin`. Redirects to sign-in on 401. |
+| [ ] 6 | `GuideSection.jsx` | `src/app/(app)/guide/[sectionId].tsx` | Shows the 14 parts of `guide.js` with Prev/Next. Marks a part read when it opens. **Guide text is reused word for word.** Only the renderer changes. |
+| [ ] 7 | `DailyTracking.jsx` | `src/app/(app)/daily-tracking.tsx` | Daily form with choice questions and a notes textarea. Shows today's entry if one exists. Uses `CategoryKey`, `progressFields.js` and `localDateString`. |
+| [ ] 8 | `Progress.jsx` | `src/app/(app)/progress.tsx` | 7- and 30-day views, `PeriodSummary`, and `ProgressChart`. The chart is SVG on the web and moves to `react-native-svg`. The PDF report moves from jsPDF + browser download to `expo-print` + `expo-sharing`, built from HTML. |
+| [ ] 9 | `Profile.jsx` | `src/app/(app)/profile.tsx` | Edit name and preferred name, text-size picker, sign out, and delete account with a confirmation step. |
+
+### port-as-is (shared non-screen modules: copied over, web-only APIs swapped)
+
+No *screen* qualifies. Each web page uses DOM, CSS or `window` APIs that have no 1:1 native equivalent. These modules move over unchanged apart from the storage and URL swaps noted:
+
+- `content/guide.js`: verbatim
+- `content/progressFields.js`: verbatim
+- `content/categoryKey.jsx`: same data, JSX rewritten from HTML tags to `View`/`Text`
+- `utils/date.js` and the formatters in `utils/admin.js`: verbatim
+- `utils/guideProgress.js`: same sync logic. `localStorage` becomes AsyncStorage (async API).
+- `utils/textSize.js`: `localStorage` becomes AsyncStorage. `document.dataset` becomes a theme context.
+- `utils/api.js`: same endpoints. The base URL becomes absolute and the session is sent as described below.
+
+### nativize-later
+
+| Web page | Stop-gap in the app | Why later |
+|---|---|---|
+| `Admin.jsx` (`/admin`) | The Dashboard's Admin link opens the website's `/admin` in the in-app browser (`expo-web-browser`). | Staff-only tool with search, filters and tables. It isn't part of the patient journey. Wrapping it as an Expo DOM component would not share the native session, so a straight port would not stay signed in. |
+| `AdminUser.jsx` (`/admin/users/:id`) | Reached from the website's admin, as above. | Same reasons. |
+| Email-link deep linking | Users type the 6-character code. | Needs universal / app links and an EAS build. The web link keeps working in the browser. |
+
+### Not migrated
+
+- `Welcome.jsx`: no route points to it in `App.jsx`. It is dead code, and Landing replaces it.
+- `Seo.jsx`, `ScrollToTop.jsx`, `content/seo.mjs`: these only matter on the web.
+
+## Session persistence (decided 2026-12-18: option 1)
+
+The backend only sets an **HTTP-only `bladdersense_session` cookie** (`authController.js` `verifyLogin`). It never returns the session id in the response body. `authMiddleware.js` reads only `req.cookies`.
+
+That means the app cannot store the session in `expo-secure-store` as things stand. The options are:
+
+1. **Recommended: a small backend change**, made in the backend repo, not the web app:
+   - `verify-login` also returns `sessionId` in the JSON when the request sends `X-Client: mobile`.
+   - `authMiddleware` accepts `Authorization: Bearer <sessionId>` as well as the cookie.
+   - The app keeps the id in `expo-secure-store` and the user object in AsyncStorage. Web behaviour does not change.
+2. **No backend change:** rely on the OS cookie jar that RN `fetch` uses. Nothing goes in secure-store. The cookie usually survives restarts on iOS, but persistence on Android is less dependable, so sign-in may not survive reliably.
+
+## Decisions
+
+- **Session:** the token is kept in `expo-secure-store`, sent as `Authorization: Bearer`, and also `credentials: 'include'`, so the app keeps working against the current cookie-only backend until the change below is deployed. The backend change is in `docs/backend-bearer-session.patch`, for the `ayodaniel6/BladderSense` repo. It has not been pushed or deployed yet.
+- **@expo/ui vs RN core:** `@expo/ui`'s universal `Button` and `TextInput` use native SwiftUI/Compose styling, which can't guarantee the 23px bold button labels, 54px height, brand colours and text-size scaling. They also can't do the live code filter. Buttons and inputs therefore use RN core (`Pressable`, `TextInput`). `@expo/ui` is reserved for pickers, switches, checkboxes and bottom sheets (text-size picker, tracking choices, delete confirmation).
+- **Navigation:** a single expo-router Stack with no tabs (the web has none). Signed-in screens live in `src/app/(app)/` behind `Stack.Protected`. The custom `AppHeader` copies the web header, with all tap targets at least 54px.
+- **Temporary placeholders:** `index.tsx` (redirect), `register.tsx`, `verify-registration.tsx`, `(app)/dashboard.tsx`, `(app)/profile.tsx`. Each is replaced by its worklist item.
+
+## Log
+
+- 2026-12-18: Inventory created. No screens migrated yet.
+- 2026-12-18: **Item 1, SignIn.** Checks: tsc ✔, expo lint ✔, `expo export` for Android and iOS ✔. Headless web e2e with a mocked API: 27/27 checks pass (validation, no-account, unverified and resend, wrong code, Try again, sign in, still signed in after reopening, Bearer sent on logout, signed-out guard, no runtime errors, button 54px, input 56px, body 21px). Not yet run on a physical device or simulator.

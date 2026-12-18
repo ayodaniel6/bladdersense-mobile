@@ -1,0 +1,116 @@
+From 641fa6c0d8911bc39d553f0ca4aad2891c351e36 Mon Sep 17 00:00:00 2001
+From: Daniel <danielakindoyin2@gmail.com>
+Date: Fri, 18 Dec 2026 17:56:34 +0100
+Subject: [PATCH] Accept bearer session token for the native app
+
+The native app can't rely on the OS cookie jar to keep users signed in
+across app restarts. When a request sends X-Client: mobile, verify-login
+now also returns the session id, and requireAuth/logout accept it as
+Authorization: Bearer <id>. The cookie is still checked first, so the
+web app is unchanged.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ controllers/authController.js | 15 +++++++++++----
+ middleware/authMiddleware.js  |  6 +++---
+ utils/sessionCookie.js        | 19 +++++++++++++++++++
+ 3 files changed, 33 insertions(+), 7 deletions(-)
+
+diff --git a/controllers/authController.js b/controllers/authController.js
+index 59657eb..d6fb164 100644
+--- a/controllers/authController.js
++++ b/controllers/authController.js
+@@ -17,7 +17,8 @@ const {
+ } = require("../utils/adminEmails");
+ 
+ const {
+-    SESSION_COOKIE_NAME,
++    getSessionId,
++    isMobileClient,
+     setSessionCookie,
+     clearSessionCookie
+ } = require("../utils/sessionCookie");
+@@ -587,7 +588,14 @@ const verifyLogin = async (req, res) => {
+                 preferredName: user.preferred_name,
+                 email: user.email,
+                 isAdmin: user.is_admin
+-            }
++            },
++
++            // Native app only: it stores this in secure storage and sends
++            // it back as "Authorization: Bearer <sessionToken>".
++            ...(isMobileClient(req) && {
++                sessionToken: sessionId,
++                sessionExpiresAt: sessionExpiresAt.toISOString()
++            })
+         });
+ 
+     } catch (error) {
+@@ -622,8 +630,7 @@ const verifyLogin = async (req, res) => {
+ 
+ const logout = async (req, res) => {
+     try {
+-        const sessionId =
+-            req.cookies[SESSION_COOKIE_NAME];
++        const sessionId = getSessionId(req);
+ 
+         if (sessionId) {
+             await pool.query(
+diff --git a/middleware/authMiddleware.js b/middleware/authMiddleware.js
+index 3acc457..ccb03dd 100644
+--- a/middleware/authMiddleware.js
++++ b/middleware/authMiddleware.js
+@@ -1,15 +1,15 @@
+ const pool = require("../database/db");
+ 
+ const {
+-    SESSION_COOKIE_NAME,
++    getSessionId,
+     clearSessionCookie
+ } = require("../utils/sessionCookie");
+ 
+ const requireAuth = async (req, res, next) => {
+     try {
+-        const sessionId = req.cookies[SESSION_COOKIE_NAME];
++        const sessionId = getSessionId(req);
+ 
+-        // No session cookie
++        // No session cookie or bearer token
+         if (!sessionId) {
+             return res.status(401).json({
+                 error: "Authentication required"
+diff --git a/utils/sessionCookie.js b/utils/sessionCookie.js
+index 378a399..3c884c3 100644
+--- a/utils/sessionCookie.js
++++ b/utils/sessionCookie.js
+@@ -25,8 +25,27 @@ const clearSessionCookie = (res) => {
+     res.clearCookie(SESSION_COOKIE_NAME, baseCookieOptions());
+ };
+ 
++// The native app can't rely on the OS cookie jar to keep the session
++// across restarts, so it stores the session id itself and sends it as
++// "Authorization: Bearer <id>". The cookie (web) is checked first.
++const getSessionId = (req) => {
++    const fromCookie = req.cookies && req.cookies[SESSION_COOKIE_NAME];
++    if (fromCookie) return fromCookie;
++
++    const header = req.get("authorization") || "";
++    const match = /^Bearer\s+(\S+)$/i.exec(header.trim());
++    return match ? match[1] : null;
++};
++
++// Only the native app asks for the session id in the login response;
++// the web app keeps relying on the HTTP-only cookie alone.
++const isMobileClient = (req) =>
++    (req.get("x-client") || "").toLowerCase() === "mobile";
++
+ module.exports = {
+     SESSION_COOKIE_NAME,
++    getSessionId,
++    isMobileClient,
+     setSessionCookie,
+     clearSessionCookie
+ };
+-- 
+2.56.1.windows.1
+
