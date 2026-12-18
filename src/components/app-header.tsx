@@ -137,3 +137,25 @@ export function HeaderHomeButton() {
     </Pressable>
   );
 }
+
+/*
+ * "← Back" to a fixed place, for screens that can be opened directly (no
+ * screen behind them), e.g. a guide part opened from a link. The web's
+ * header has the same backTo behaviour. Use as a screen's headerLeft;
+ * it only shows when there is no normal Back.
+ */
+export function HeaderBackTo({ href }: { href: '/dashboard' }) {
+  const fonts = useFonts();
+  return (
+    <Pressable
+      onPress={() => router.dismissTo(href)}
+      accessibilityRole="button"
+      accessibilityLabel="Go back"
+      hitSlop={8}
+      style={({ pressed }) => [styles.back, pressed && styles.pressed]}>
+      <Text maxFontSizeMultiplier={1.3} style={[styles.backText, { fontSize: Math.min(fonts.sm, 19) }]}>
+        ← Back
+      </Text>
+    </Pressable>
+  );
+}
