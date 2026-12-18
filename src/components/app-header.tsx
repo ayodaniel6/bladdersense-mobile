@@ -40,6 +40,9 @@ export function AppHeader({ options, route, back }: NativeStackHeaderProps) {
               ← Back
             </Text>
           </Pressable>
+        ) : options.headerLeft ? (
+          // Screens without Back can supply their own (e.g. Dashboard's Home)
+          options.headerLeft({ canGoBack: false, tintColor: colors.white })
         ) : null}
       </View>
 
@@ -114,3 +117,23 @@ const styles = StyleSheet.create({
   avatarText: { color: colors.white, fontWeight: '800' },
   pressed: { backgroundColor: 'rgba(255,255,255,0.15)' },
 });
+
+/*
+ * The web header's "Home" button, for root screens with no Back (the
+ * dashboard): goes to the Landing page. Use as a screen's headerLeft.
+ */
+export function HeaderHomeButton() {
+  const fonts = useFonts();
+  return (
+    <Pressable
+      onPress={() => router.dismissTo({ pathname: '/', params: { from: 'dashboard' } })}
+      accessibilityRole="button"
+      accessibilityLabel="Go to the Bladder Sense home page"
+      hitSlop={8}
+      style={({ pressed }) => [styles.back, pressed && styles.pressed]}>
+      <Text maxFontSizeMultiplier={1.3} style={[styles.backText, { fontSize: Math.min(fonts.sm, 19) }]}>
+        ⌂ Home
+      </Text>
+    </Pressable>
+  );
+}

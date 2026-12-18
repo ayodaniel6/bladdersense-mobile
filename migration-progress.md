@@ -26,7 +26,7 @@
 | [x] 2 | `Register.jsx` | `src/app/register.tsx` | Done 2026-12-18. Same 4 fields, copy and validation. The keyboard "Next" key moves between fields. The "Check Your Email" state changes the header title as on the web. "Sign In" goes back to the existing Sign In screen (`dismissTo`) instead of stacking a copy. |
 | [x] 3 | `VerifyRegistration.jsx` | `src/app/verify-registration.tsx` | Done 2026-12-18. Manual code entry with the email pre-filled. Links carrying `?email=&token=` auto-verify, as on the web (also `bladdersense://verify-registration?...`). Resend works. The keyboard opens on whichever box is empty. The code box is now a shared `CodeField`, also used by Sign In. |
 | [x] 4 | `Landing.jsx` | `src/app/index.tsx` | Done 2026-12-18. Every section and line of copy kept, plus both logos (resized for phones). The top bar shows only the brand, because the web's small 48px nav buttons repeated the hero buttons. Solid navy instead of the gradient, and left-aligned instead of justified text. A signed-in user opening the app goes straight to the dashboard. Returning to Landing later shows "Go to Dashboard". Signing out now lands here, as on the web. |
-| [ ] 5 | `Dashboard.jsx` | `src/app/(app)/dashboard.tsx` | Home hub with "Continue My Guide" and guide part list with read ticks (from `guideProgress.js`), plus Daily Tracking, Progress and Profile cards. Shows the Admin link only when `user.isAdmin`. Redirects to sign-in on 401. |
+| [x] 5 | `Dashboard.jsx` | `src/app/(app)/dashboard.tsx` | Done 2026-12-18. Welcome banner, "Your Guide" progress with Start / Continue / Read the Guide Again (resets on the server), Daily Tracking with "Done today" status, My Progress, all 13 topics with ✓ Read, and the text-size link. Header has Home and the avatar. Admin opens the website in an in-app browser. Native additions: refreshes whenever the screen comes back into view, and pull-to-refresh. |
 | [ ] 6 | `GuideSection.jsx` | `src/app/(app)/guide/[sectionId].tsx` | Shows the 14 parts of `guide.js` with Prev/Next. Marks a part read when it opens. **Guide text is reused word for word.** Only the renderer changes. |
 | [ ] 7 | `DailyTracking.jsx` | `src/app/(app)/daily-tracking.tsx` | Daily form with choice questions and a notes textarea. Shows today's entry if one exists. Uses `CategoryKey`, `progressFields.js` and `localDateString`. |
 | [ ] 8 | `Progress.jsx` | `src/app/(app)/progress.tsx` | 7- and 30-day views, `PeriodSummary`, and `ProgressChart`. The chart is SVG on the web and moves to `react-native-svg`. The PDF report moves from jsPDF + browser download to `expo-print` + `expo-sharing`, built from HTML. |
@@ -36,11 +36,11 @@
 
 No *screen* qualifies. Each web page uses DOM, CSS or `window` APIs that have no 1:1 native equivalent. These modules move over unchanged apart from the storage and URL swaps noted:
 
-- `content/guide.js`: verbatim
+- `content/guide.js`: ✔ byte-for-byte copy in `src/content/guide.js` (types in `guide.d.ts`). To update, copy the web file over.
 - `content/progressFields.js`: verbatim
 - `content/categoryKey.jsx`: same data, JSX rewritten from HTML tags to `View`/`Text`
-- `utils/date.js` and the formatters in `utils/admin.js`: verbatim
-- `utils/guideProgress.js`: same sync logic. `localStorage` becomes AsyncStorage (async API).
+- `utils/date.js`: ✔ `src/lib/date.ts`. The formatters in `utils/admin.js`: verbatim, when needed
+- `utils/guideProgress.js`: ✔ ported to `src/lib/guide-progress.ts`, with the same keys and sync logic. Native addition: this phone's copy is cleared on sign-out.
 - `utils/textSize.js`: `localStorage` becomes AsyncStorage. `document.dataset` becomes a theme context.
 - `utils/api.js`: same endpoints. The base URL becomes absolute and the session is sent as described below.
 
@@ -74,8 +74,9 @@ That means the app cannot store the session in `expo-secure-store` as things sta
 - **Session:** the token is kept in `expo-secure-store`, sent as `Authorization: Bearer`, and also `credentials: 'include'`, so the app keeps working against the current cookie-only backend until the change below is deployed. The backend change is in `docs/backend-bearer-session.patch`, for the `ayodaniel6/BladderSense` repo. It has not been pushed or deployed yet.
 - **@expo/ui vs RN core:** `@expo/ui`'s universal `Button` and `TextInput` use native SwiftUI/Compose styling, which can't guarantee the 23px bold button labels, 54px height, brand colours and text-size scaling. They also can't do the live code filter. Buttons and inputs therefore use RN core (`Pressable`, `TextInput`). `@expo/ui` is reserved for pickers, switches, checkboxes and bottom sheets (text-size picker, tracking choices, delete confirmation).
 - **Navigation:** a single expo-router Stack with no tabs (the web has none). Signed-in screens live in `src/app/(app)/` behind `Stack.Protected`. The custom `AppHeader` copies the web header, with all tap targets at least 54px.
-- **Temporary placeholders:** `(app)/dashboard.tsx`, `(app)/profile.tsx`. Each is replaced by its worklist item.
-- **To do in items 5 and 9:** signing out from the dashboard placeholder briefly shows `/profile` in the web URL before reaching `/`, because the router rebuilds its history when the signed-in area locks. The end state is correct, and phones have no URL bar. The rebuilt Dashboard and Profile should navigate to `/` explicitly when signing out.
+- **Temporary placeholders:** `(app)/guide/[sectionId].tsx`, `(app)/daily-tracking.tsx`, `(app)/progress.tsx`, `(app)/profile.tsx`. Each is replaced by its worklist item.
+- **Sign-out:** goes to Landing first, then locks the signed-in area. This fixed a brief `/profile` detour. Landing redirects a signed-in user to the dashboard unless it was opened on purpose, via `?from=dashboard` (Home button) or `?from=signout`. A launch-time flag was tried first and failed, because the navigator draws its first screen after the root layout's startup step.
+- **Font sizes:** system fonts (San Francisco / Roboto). Body text is 21pt, which equals iOS body text at the "extra-extra-large" accessibility setting. The phone's own text enlargement is honoured but capped at 1.5× (`MAX_FONT_SCALE`, applied by `AppText` and `TextField`), so 21pt can grow to about 32pt without breaking layouts.
 
 ## Log
 
@@ -84,3 +85,4 @@ That means the app cannot store the session in `expo-secure-store` as things sta
 - 2026-12-18: **Item 2, Register.** Checks: tsc ✔, lint ✔, `expo export` for Android and iOS ✔. Register e2e 25/25 (copy, validation, server error, payload trimmed and lower-cased, success state, links to Verify and Sign In, no duplicate history, no runtime errors, inputs 56px, button 54px). Sign In e2e re-run 27/27.
 - 2026-12-18: **Item 3, VerifyRegistration.** Checks: tsc ✔, lint ✔ (fixed a setState-in-effect), `expo export` for Android and iOS ✔. Verify e2e 24/24 (validation, wrong code, resend, success, link auto-verify, bad link, link missing email, full Sign In → Register → Verify → Sign In round trip, no runtime errors, all controls ≥ 54px). Re-runs: Sign In 27/27, Register 25/25.
 - 2026-12-18: **Item 4, Landing.** Checks: tsc ✔, lint ✔, `expo export` for Android and iOS ✔. Landing e2e 16/16 (34 copy checks against the web text, CTAs 58px, body 21px, no overflow, logos load, CTAs navigate, reopening while signed in skips to the dashboard, "Go to Dashboard" variant, no runtime errors). Re-runs: Sign In 28/28 (sign-out now lands on Landing), Register 25/25, Verify 24/24.
+- 2026-12-18: **Item 5, Dashboard.** Checks: tsc ✔, lint ✔, `expo export` for Android and iOS ✔. Dashboard e2e 35/35 (new / part-way / finished reader, refresh on return, Done today, admin card, all topics, Read Again resets the server, Home goes to Landing, text-size link, sign-out straight to Landing with local progress cleared, a 401 signs out, no runtime errors). Also checked at the "Largest" text size, with no overflow. Re-runs: Landing 17/17, Sign In 28/28, Register 25/25, Verify 24/24.

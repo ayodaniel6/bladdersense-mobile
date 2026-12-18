@@ -35,6 +35,14 @@ export const space = { xs: 8, sm: 12, md: 20, lg: 32, xl: 48 } as const;
 
 export const radius = 12;
 
+/*
+ * Phones can enlarge text system-wide (iOS Larger Text, Android Font size).
+ * We honour that on top of the reader's in-app choice, but cap the extra
+ * system scaling so cards and buttons never overflow: 21pt body text can
+ * still grow to ~32pt.
+ */
+export const MAX_FONT_SCALE = 1.5;
+
 // Minimum height of anything tappable or typeable.
 export const TAP_MIN = 54;
 

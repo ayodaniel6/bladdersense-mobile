@@ -1,6 +1,9 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 
+import { router } from 'expo-router';
+
 import { api, setUnauthorizedHandler } from './api';
+import { clearLocalGuideProgress } from './guide-progress';
 import { clearSession, loadSession, saveSession, updateSessionUser, type User } from './session';
 
 type LoginResponse = {
@@ -62,8 +65,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     } catch {
       // Signed out on this device regardless.
     }
-    await clearSession();
-    setUser(null);
+    await Promise.all([clearSession(), clearLocalGuideProgress()]);
+    // Leave the signed-in area first (to Landing, as the web does), then
+    // lock it — locking first makes the router rebuild history mid-way.
+    router.dismissTo({ pathname: '/', params: { from: 'signout' } });
+    setTimeout(() => setUser(null), 0);
   }, []);
 
   const updateUser = useCallback(async (updated: Partial<User>) => {

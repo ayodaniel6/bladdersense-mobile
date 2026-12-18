@@ -2,6 +2,7 @@ import { type ReactNode, type Ref, useState } from 'react';
 import {
   ActivityIndicator,
   KeyboardAvoidingView,
+  RefreshControl,
   Platform,
   Pressable,
   ScrollView,
@@ -20,7 +21,7 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useFonts } from '@/theme/text-size';
-import { colors, lineHeightFor, radius, space, TAP_MIN } from '@/theme/tokens';
+import { colors, lineHeightFor, MAX_FONT_SCALE, radius, space, TAP_MIN } from '@/theme/tokens';
 
 /*
  * Shared building blocks — native equivalents of the web's .page, .card,
@@ -28,14 +29,27 @@ import { colors, lineHeightFor, radius, space, TAP_MIN } from '@/theme/tokens';
  * size from the reader's text-size setting.
  */
 
+// ---------- Text base ----------
+
+// Every piece of text in the app goes through this: caps the phone's
+// system-wide text enlargement at MAX_FONT_SCALE (see tokens.ts).
+export function AppText(props: TextProps) {
+  return <Text maxFontSizeMultiplier={MAX_FONT_SCALE} {...props} />;
+}
+
 // ---------- Layout ----------
 
 export function Screen({
   children,
   scrollRef,
+  refreshing,
+  onRefresh,
 }: {
   children: ReactNode;
   scrollRef?: Ref<ScrollViewInstance>;
+  // Pull-to-refresh, when the screen shows server data
+  refreshing?: boolean;
+  onRefresh?: () => void;
 }) {
   const insets = useSafeAreaInsets();
   return (
@@ -47,7 +61,12 @@ export function Screen({
         style={styles.screen}
         contentContainerStyle={[styles.screenContent, { paddingBottom: space.md + insets.bottom }]}
         keyboardShouldPersistTaps="handled"
-        keyboardDismissMode="interactive">
+        keyboardDismissMode="interactive"
+        refreshControl={
+          onRefresh ? (
+            <RefreshControl refreshing={!!refreshing} onRefresh={onRefresh} tintColor={colors.primary} colors={[colors.primary]} />
+          ) : undefined
+        }>
         {children}
       </ScrollView>
     </KeyboardAvoidingView>
@@ -99,7 +118,7 @@ export function Body({
   const fonts = useFonts();
   const fontSize = fonts[size];
   return (
-    <Text
+    <AppText
       {...rest}
       style={[
         {
@@ -112,7 +131,7 @@ export function Body({
         style,
       ]}>
       {children}
-    </Text>
+    </AppText>
   );
 }
 
@@ -132,7 +151,7 @@ export function Heading({
   const fonts = useFonts();
   const fontSize = level === 1 ? fonts.xxl : level === 2 ? fonts.xl : fonts.lg;
   return (
-    <Text
+    <AppText
       accessibilityRole="header"
       style={[
         {
@@ -145,7 +164,7 @@ export function Heading({
         style,
       ]}>
       {children}
-    </Text>
+    </AppText>
   );
 }
 
@@ -193,14 +212,14 @@ export function Button({
         style,
       ]}>
       {loading && <ActivityIndicator color={v.text.color} />}
-      <Text
+      <AppText
         style={[
           styles.btnText,
           v.text,
           { fontSize: fonts.lg, lineHeight: lineHeightFor(fonts.lg, 1.3) },
         ]}>
         {loading && loadingLabel ? loadingLabel : label}
-      </Text>
+      </AppText>
     </Pressable>
   );
 }
@@ -248,7 +267,7 @@ export function FormField({
   const fonts = useFonts();
   return (
     <View style={styles.formGroup}>
-      <Text
+      <AppText
         style={{
           fontSize: fonts.base,
           lineHeight: lineHeightFor(fonts.base, 1.4),
@@ -258,7 +277,7 @@ export function FormField({
         }}>
         {label}
         {required ? ' *' : ''}
-      </Text>
+      </AppText>
       {hint ? (
         <Body size="sm" tone="muted" style={{ marginBottom: space.xs }}>
           {hint}
@@ -266,7 +285,7 @@ export function FormField({
       ) : null}
       {children}
       {error ? (
-        <Text
+        <AppText
           accessibilityRole="alert"
           accessibilityLiveRegion="assertive"
           style={{
@@ -277,7 +296,7 @@ export function FormField({
             marginTop: space.xs,
           }}>
           {error}
-        </Text>
+        </AppText>
       ) : null}
     </View>
   );
@@ -294,6 +313,7 @@ export function TextField({
   return (
     <TextInput
       ref={ref}
+      maxFontSizeMultiplier={MAX_FONT_SCALE}
       placeholderTextColor={colors.textMuted}
       selectionColor={colors.primary}
       {...props}
@@ -378,7 +398,7 @@ export function Alert({ kind, children }: { kind: AlertKind; children: ReactNode
       accessibilityLiveRegion={announce ? 'assertive' : 'none'}
       style={[styles.alert, { backgroundColor: a.bg, borderColor: a.border }]}>
       {typeof children === 'string' ? (
-        <Text
+        <AppText
           style={{
             color: a.fg,
             fontSize: fonts.base,
@@ -386,7 +406,7 @@ export function Alert({ kind, children }: { kind: AlertKind; children: ReactNode
             fontWeight: '600',
           }}>
           {children}
-        </Text>
+        </AppText>
       ) : (
         children
       )}
@@ -406,7 +426,7 @@ export function AlertText({
 }) {
   const fonts = useFonts();
   return (
-    <Text
+    <AppText
       style={{
         color: alertStyles[kind].fg,
         fontSize: fonts.base,
@@ -414,7 +434,7 @@ export function AlertText({
         fontWeight: bold ? '800' : '600',
       }}>
       {children}
-    </Text>
+    </AppText>
   );
 }
 

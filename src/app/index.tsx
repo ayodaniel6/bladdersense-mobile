@@ -1,9 +1,9 @@
 import { Image } from 'expo-image';
-import { Redirect, router } from 'expo-router';
-import { useEffect } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Redirect, router, useLocalSearchParams } from 'expo-router';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { AppText as Text } from '@/components/ui';
 import { useAuth } from '@/lib/auth';
 import { useFonts } from '@/theme/text-size';
 import { colors, lineHeightFor, radius, space, TAP_MIN } from '@/theme/tokens';
@@ -16,9 +16,9 @@ import { colors, lineHeightFor, radius, space, TAP_MIN } from '@/theme/tokens';
  * hero gradient is a solid navy; paragraphs are left-aligned rather than
  * justified (justified text leaves wide gaps on a narrow screen).
  *
- * A signed-in user who opens the app goes straight to the dashboard.
- * Coming back here later (e.g. the dashboard's Home button) shows the page
- * with "Go to Dashboard", as on the web.
+ * A signed-in user who opens the app goes straight to the dashboard. The
+ * dashboard's Home button opens this page with ?from=dashboard, which shows
+ * it with "Go to Dashboard", as on the web.
  */
 
 const areas = [
@@ -89,19 +89,15 @@ const symptoms = [
   'concerns about possible accidents',
 ];
 
-// Only the first visit to this screen after launch redirects a signed-in user.
-const launch = { first: true };
 
 export default function Landing() {
   const { user } = useAuth();
+  // Set when the app brings the user here on purpose: the dashboard's Home
+  // button (from=dashboard) or signing out (from=signout).
+  const { from } = useLocalSearchParams<{ from?: string }>();
   const isLoggedIn = !!user;
-  const redirectOnLaunch = launch.first && isLoggedIn;
 
-  useEffect(() => {
-    launch.first = false;
-  }, []);
-
-  if (redirectOnLaunch) return <Redirect href="/dashboard" />;
+  if (isLoggedIn && !from) return <Redirect href="/dashboard" />;
   return <LandingPage isLoggedIn={isLoggedIn} />;
 }
 
