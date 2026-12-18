@@ -317,6 +317,47 @@ export function TextField({
   );
 }
 
+// Keep only letters and numbers, at most 6, upper-cased — as the web does
+// on every keystroke for sign-in and verification codes.
+export const cleanCode = (value: string) =>
+  value
+    .replace(/[^a-zA-Z0-9]/g, '')
+    .slice(0, 6)
+    .toUpperCase();
+
+/*
+ * The large, letter-spaced 6-character code box used by Sign In and
+ * Verify Email. Offers the code from the email/SMS on the keyboard
+ * (oneTimeCode / one-time-code autofill).
+ */
+export function CodeField({
+  onChangeCode,
+  style,
+  ...props
+}: Omit<TextInputProps, 'onChangeText'> & {
+  hasError?: boolean;
+  ref?: Ref<TextInputInstance>;
+  onChangeCode: (code: string) => void;
+}) {
+  const fonts = useFonts();
+  return (
+    <TextField
+      {...props}
+      onChangeText={(value) => onChangeCode(cleanCode(value))}
+      maxLength={6}
+      autoCapitalize="characters"
+      autoCorrect={false}
+      spellCheck={false}
+      autoComplete="one-time-code"
+      textContentType="oneTimeCode"
+      style={[
+        { fontSize: Math.max(28, fonts.xl), fontWeight: '700', letterSpacing: 7, textAlign: 'center' },
+        style,
+      ]}
+    />
+  );
+}
+
 // ---------- Alerts ----------
 
 type AlertKind = 'error' | 'success' | 'info' | 'warning';

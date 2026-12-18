@@ -31,7 +31,7 @@ function RootStack() {
       <Stack.Screen name="index" options={{ headerShown: false }} />
       <Stack.Screen name="signin" options={{ title: 'Sign In' }} />
       <Stack.Screen name="register" options={{ title: 'Register' }} />
-      <Stack.Screen name="verify-registration" options={{ title: 'Verify Email' }} />
+      <Stack.Screen name="verify-registration" options={{ title: 'Verify Your Email' }} />
 
       {/* Signed-in area: unreachable without a session. */}
       <Stack.Protected guard={!!user}>

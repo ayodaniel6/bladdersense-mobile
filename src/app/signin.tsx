@@ -2,10 +2,22 @@ import { router, Stack } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import type { ScrollViewInstance } from 'react-native';
 
-import { Alert, AlertText, Body, Button, Card, Divider, FormField, Gap, Heading, Screen, TextField } from '@/components/ui';
+import {
+  Alert,
+  AlertText,
+  Body,
+  Button,
+  Card,
+  CodeField,
+  Divider,
+  FormField,
+  Gap,
+  Heading,
+  Screen,
+  TextField,
+} from '@/components/ui';
 import { api } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
-import { useFonts } from '@/theme/text-size';
 
 /*
  * Native port of the web's pages/SignIn.jsx.
@@ -23,7 +35,6 @@ const errorMessage = (err: unknown, fallback: string) =>
 
 export default function SignIn() {
   const { signIn, user } = useAuth();
-  const fonts = useFonts();
   const scrollRef = useRef<ScrollViewInstance>(null);
 
   // Once signed in (or if already signed in), the guarded (app) group is
@@ -253,37 +264,19 @@ export default function SignIn() {
               label="6-Character Sign-In Code"
               hint="Enter the code exactly as shown in the email."
               error={tokenError}>
-              <TextField
+              <CodeField
                 accessibilityLabel="6-Character Sign-In Code"
                 value={token}
-                onChangeText={(value) => {
-                  // Only letters and numbers, upper-cased immediately.
-                  setToken(
-                    value
-                      .replace(/[^a-zA-Z0-9]/g, '')
-                      .slice(0, 6)
-                      .toUpperCase()
-                  );
+                onChangeCode={(code) => {
+                  setToken(code);
                   if (tokenError) setTokenError('');
                   if (apiError) setApiError('');
                 }}
                 hasError={!!tokenError}
                 editable={!loading}
-                maxLength={6}
                 autoFocus
-                autoCapitalize="characters"
-                autoCorrect={false}
-                spellCheck={false}
-                autoComplete="one-time-code"
-                textContentType="oneTimeCode"
                 returnKeyType="go"
                 onSubmitEditing={handleTokenSubmit}
-                style={{
-                  fontSize: Math.max(28, fonts.xl),
-                  fontWeight: '700',
-                  letterSpacing: 7,
-                  textAlign: 'center',
-                }}
               />
             </FormField>
 
