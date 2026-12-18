@@ -86,7 +86,9 @@ const styles = StyleSheet.create({
     shadowOffset: { width: 0, height: 2 },
     elevation: 4,
   },
-  side: { flex: 1, minHeight: TAP_MIN, justifyContent: 'center' },
+  // Sides keep their natural width, so "← Back" never wraps; the title takes
+  // what's left and wraps onto a second line if it must.
+  side: { flexShrink: 0, minWidth: TAP_MIN, minHeight: TAP_MIN, justifyContent: 'center' },
   left: { alignItems: 'flex-start' },
   right: { alignItems: 'flex-end' },
   back: {
@@ -97,8 +99,7 @@ const styles = StyleSheet.create({
   },
   backText: { color: colors.white, fontWeight: '600' },
   title: {
-    flexShrink: 1,
-    maxWidth: '60%',
+    flex: 1,
     color: colors.white,
     fontWeight: '700',
     textAlign: 'center',
@@ -144,7 +145,7 @@ export function HeaderHomeButton() {
  * header has the same backTo behaviour. Use as a screen's headerLeft;
  * it only shows when there is no normal Back.
  */
-export function HeaderBackTo({ href }: { href: '/dashboard' }) {
+export function HeaderBackTo({ href }: { href: '/dashboard' | '/daily-tracking' }) {
   const fonts = useFonts();
   return (
     <Pressable

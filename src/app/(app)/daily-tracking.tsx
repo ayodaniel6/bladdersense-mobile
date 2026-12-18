@@ -6,7 +6,7 @@ import { HeaderBackTo } from '@/components/app-header';
 import { Alert, AlertText, AppText, Body, Button, Card, Divider, Gap, Screen, TextField } from '@/components/ui';
 import { CategoryKey } from '@/content/category-key';
 import { api, ApiError } from '@/lib/api';
-import { localDateString } from '@/lib/date';
+import { fullDate, localDateString } from '@/lib/date';
 import { useFonts } from '@/theme/text-size';
 import { colors, lineHeightFor, space, TAP_MIN } from '@/theme/tokens';
 
@@ -56,15 +56,6 @@ const FIELDS: { id: FieldId; label: string; sublabel: string; options: string[] 
 
 type Values = Partial<Record<FieldId, string>>;
 type Entry = Partial<Record<FieldId, string>> & { entryDate: string; notes?: string };
-
-const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
-const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
-
-// "Friday, 18 December 2026" — the web's en-GB format, built by hand so it
-// doesn't depend on the phone's date-formatting support.
-function longToday(d = new Date()) {
-  return `${WEEKDAYS[d.getDay()]}, ${d.getDate()} ${MONTHS[d.getMonth()]} ${d.getFullYear()}`;
-}
 
 // The API sends entryDate as a full timestamp ("2026-10-27T00:00:00.000Z").
 const isOn = (day: string) => (entry: Entry) => String(entry.entryDate).slice(0, 10) === day;
@@ -157,7 +148,7 @@ export default function DailyTracking() {
   // Fixed when the screen opens, like the web page, so a form left open
   // past midnight still saves for the day it was started.
   const [today] = useState(() => localDateString());
-  const [todayLabel] = useState(() => longToday());
+  const [todayLabel] = useState(() => fullDate());
 
   const [values, setValues] = useState<Values>({});
   const [notes, setNotes] = useState('');
