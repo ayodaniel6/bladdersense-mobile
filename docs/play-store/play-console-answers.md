@@ -23,12 +23,11 @@ npx eas-cli@latest deploy --prod
 Choose **All or some functionality is restricted**, then **Add new instructions**:
 
 - **Name:** Reviewer account
-- **Username / email:** *(a reviewer account; see the warning below)*
-- **Other information:** "BladderSense signs in with a 6-character code emailed to the address entered. Enter the email above on the Sign In screen, then enter the code: ______."
+- **Username / email:** review@bladdersense.com *(the value of `REVIEW_ACCOUNT_EMAIL`)*
+- **Password:** the 6-digit `REVIEW_ACCOUNT_CODE`
+- **Other information:** "BladderSense has no password. On the Sign In screen, enter the email above and tap "Send My Sign-In Code", then enter the 6-digit code above and tap "Sign In". The code works every time you sign in to this account."
 
-> ⚠️ **This must be sorted before review.** Reviewers can't read a one-time code sent to an inbox they don't have. Pick one:
-> 1. **(Recommended)** Add a review account to the backend that always accepts a fixed code, e.g. `review@bladdersense.com` with the code set in a Heroku config var. Give that email and code above.
-> 2. Create a Gmail account for review, register it in the app, and give Google its password so they can read the code. This is clumsier, and Google may get a sign-in challenge.
+The review account comes from the backend (ayodaniel6/BladderSense PR #5). It works once the PR is merged and deployed and both Heroku config vars are set. It never receives email and is never an admin. To close access after review, change `REVIEW_ACCOUNT_CODE`.
 
 ## Ads
 

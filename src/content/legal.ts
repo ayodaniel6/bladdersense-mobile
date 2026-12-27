@@ -67,12 +67,13 @@ export const privacySections: LegalSection[] = [
         bullets: [
           'To create your account and sign you in. We email you a one-time code instead of using a password.',
           'To save your tracking entries and show your progress over time',
+          'To email you a weekly and monthly summary of your tracking figures, and tracking reminders if you have turned them on',
           'To remember which parts of the guide you have read',
           'To reply when you contact us for help',
           'To keep the service secure and working properly',
         ],
       },
-      'We do not sell your information, use it for advertising, or share it with anyone for their own marketing.',
+      `We do not sell your information, use it for advertising, or share it with anyone for their own marketing. To stop the summary or reminder emails, email ${SUPPORT_EMAIL}.`,
     ],
   },
   {
