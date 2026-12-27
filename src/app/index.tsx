@@ -339,6 +339,14 @@ function LandingPage({ isLoggedIn }: { isLoggedIn: boolean }) {
           <Text style={[styles.footerText, { fontSize: fonts.sm, lineHeight: lineHeightFor(fonts.sm) }]}>
             © 2026 Bladder Sense · Private & Secure · Designed for older men
           </Text>
+          <Pressable
+            onPress={() => router.push('/privacy')}
+            accessibilityRole="link"
+            style={({ pressed }) => [styles.footerLink, pressed && { opacity: 0.7 }]}>
+            <Text style={[styles.footerLinkText, { fontSize: fonts.sm, lineHeight: lineHeightFor(fonts.sm) }]}>
+              Privacy Policy
+            </Text>
+          </Pressable>
         </View>
       </ScrollView>
     </View>
@@ -497,4 +505,6 @@ const styles = StyleSheet.create({
 
   footer: { backgroundColor: colors.primaryDark, padding: space.md },
   footerText: { color: 'rgba(255,255,255,0.85)', textAlign: 'center' },
+  footerLink: { minHeight: TAP_MIN, justifyContent: 'center', alignSelf: 'center', paddingHorizontal: space.md },
+  footerLinkText: { color: colors.white, fontWeight: '700', textDecorationLine: 'underline', textAlign: 'center' },
 });

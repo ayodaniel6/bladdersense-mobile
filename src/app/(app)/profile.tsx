@@ -1,4 +1,4 @@
-import { Stack, useLocalSearchParams } from 'expo-router';
+import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { Pressable, StyleSheet, View, type HostInstance, type ScrollViewInstance } from 'react-native';
 
@@ -315,6 +315,10 @@ export default function Profile() {
             </View>
           )}
         </Card>
+      </View>
+
+      <View style={styles.mt}>
+        <Button variant="ghost" label="Privacy Policy" onPress={() => router.push('/privacy')} />
       </View>
 
       <Body center tone="muted" size="sm" style={styles.footer}>
